@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="İlaçlarım">
+<title>İlaçlarım</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2026;
+    --border: #2a2d35;
+    --accent: #7fb3f5;
+    --accent2: #f5c07f;
+    --accent3: #a8f07f;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --danger: #f87171;
+    --success: #6ee7b7;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top, 20px) 0 calc(env(safe-area-inset-bottom, 20px) + 20px);
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    padding: 24px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: linear-gradient(to bottom, var(--bg) 80%, transparent);
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 4px;
+  }
+
+  .app-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .app-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .date-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Week Nav */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 20px 16px;
+  }
+
+  .week-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all .2s;
+    -webkit-appearance: none;
+  }
+
+  .week-btn:active { background: var(--surface2); transform: scale(0.94); }
+
+  .week-label {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* Day Selector */
+  .day-scroll {
+    display: flex;
+    gap: 8px;
+    padding: 0 20px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .day-scroll::-webkit-scrollbar { display: none; }
+
+  .day-chip {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all .2s;
+    min-width: 52px;
+  }
+
+  .day-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .day-chip.today:not(.active) {
+    border-color: var(--accent);
+  }
+
+  .day-chip .day-name {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+  }
+
+  .day-chip.active .day-name { color: #0e0f11; }
+  .day-chip.today:not(.active) .day-name { color: var(--accent); }
+
+  .day-chip .day-num {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .day-chip.active .day-num { color: #0e0f11; }
+
+  .day-chip .dot-row {
+    display: flex;
+    gap: 2px;
+    height: 5px;
+    align-items: center;
+  }
+
+  .day-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--muted);
+    opacity: .4;
+  }
+
+  .day-dot.done { background: var(--success); opacity: 1; }
+  .day-dot.missed { background: var(--danger); opacity: .7; }
+  .day-chip.active .day-dot { background: rgba(14,15,17,.4); opacity: 1; }
+
+  /* Progress Bar */
+  .progress-section {
+    padding: 0 20px 24px;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .progress-label span:last-child {
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--success));
+    border-radius: 3px;
+    transition: width .5s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  /* Med Cards */
+  .meds-section {
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-bottom: 2px;
+    margin-top: 8px;
+  }
+
+  .med-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all .2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .med-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--card-color, var(--accent));
+    border-radius: 3px 0 0 3px;
+  }
+
+  .med-card.checked {
+    background: var(--surface2);
+    opacity: .7;
+  }
+
+  .med-card.checked .med-name {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .med-card:active { transform: scale(0.98); }
+
+  .check-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all .25s cubic-bezier(.34,1.56,.64,1);
+    font-size: 14px;
+  }
+
+  .med-card.checked .check-circle {
+    background: var(--success);
+    border-color: var(--success);
+  }
+
+  .med-info { flex: 1; }
+
+  .med-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+    transition: all .2s;
+  }
+
+  .med-detail {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .med-tag {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .time-tag {
+    color: var(--accent2);
+    background: rgba(245,192,127,.1);
+    border: 1px solid rgba(245,192,127,.2);
+  }
+
+  .special-tag {
+    color: var(--danger);
+    background: rgba(248,113,113,.1);
+    border: 1px solid rgba(248,113,113,.2);
+    font-weight: 700;
+  }
+
+  /* Empty state */
+  .no-meds {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+
+  .no-meds .icon { font-size: 48px; margin-bottom: 12px; }
+  .no-meds p { font-size: 14px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom, 20px) + 20px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    opacity: 0;
+    transition: all .3s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 999;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Weekly stats */
+  .stats-bar {
+    display: flex;
+    gap: 8px;
+    padding: 0 20px 24px;
+    margin-top: 4px;
+  }
+
+  .stat-card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    color: var(--success);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-top: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="app-title">İlaç<em>larım</em></div>
+    <div class="date-badge" id="headerDate"></div>
+  </div>
+</div>
+
+<div class="week-nav">
+  <button class="week-btn" id="prevWeek">‹</button>
+  <div class="week-label" id="weekLabel"></div>
+  <button class="week-btn" id="nextWeek">›</button>
+</div>
+
+<div class="day-scroll" id="dayScroll"></div>
+
+<div class="progress-section">
+  <div class="progress-label">
+    <span>Bugünün İlerlemesi</span>
+    <span id="progressText">0/0</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-num" id="statDone">0</div>
+    <div class="stat-label">Bu Hafta Alındı</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" id="statStreak" style="color:var(--accent2)">0</div>
+    <div class="stat-label">Gün Serisi</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" id="statRate" style="color:var(--accent)">0%</div>
+    <div class="stat-label">Başarı Oranı</div>
+  </div>
+</div>
+
+<div class="meds-section" id="medsList"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =====================
+// DATA
+// =====================
+const MEDS = [
+  {
+    id: 'devit',
+    name: 'Devit',
+    days: [3], // 0=Paz,1=Pzt,2=Sal,3=Çar,4=Per,5=Cum,6=Cmt
+    time: null,
+    note: 'Haftada 1 — Çarşamba',
+    color: '#7fb3f5',
+    special: null
+  },
+  {
+    id: 'sidefer',
+    name: 'Sidefer',
+    days: [0,1,2,3,4,5,6],
+    time: 'Öğlen',
+    note: 'Her gün · Öğlen',
+    color: '#f5c07f',
+    special: null
+  },
+  {
+    id: 'beminks',
+    name: 'Beminks',
+    days: [1,4], // Pzt=1, Per=4
+    time: null,
+    note: 'Pazartesi & Perşembe',
+    color: '#c084fc',
+    special: null
+  },
+  {
+    id: 'cipralex',
+    name: 'Cipralex',
+    days: [0,1,2,3,4,5,6],
+    time: null,
+    note: 'Her gün',
+    color: '#6ee7b7',
+    special: null
+  },
+  {
+    id: 'mounjaro',
+    name: 'Mounjaro',
+    days: [6], // Cumartesi
+    time: '13:00',
+    note: 'Her Cumartesi · 13:00',
+    color: '#f87171',
+    special: '💉 Enjeksiyon'
+  },
+  {
+    id: 'magnezyum',
+    name: 'Magnezyum',
+    days: [0,1,2,3,4,5,6],
+    time: null,
+    note: 'Her gün',
+    color: '#a8f07f',
+    special: null
+  }
+];
+
+// State
+let weekOffset = 0;
+let selectedDayIndex = 0; // 0-6 in displayed week (Mon-Sun)
+
+// JS Date's getDay(): 0=Sun,1=Mon,...,6=Sat
+// Our display: Mon=0 ... Sun=6
+function jsToDisplay(jsDay) {
+  return jsDay === 0 ? 6 : jsDay - 1;
+}
+
+function displayToJS(d) {
+  return d === 6 ? 0 : d + 1;
+}
+
+// Get Monday of current week + offset
+function getWeekStart(offset = 0) {
+  const now = new Date();
+  const day = now.getDay();
+  const diff = (day === 0 ? -6 : 1 - day);
+  const mon = new Date(now);
+  mon.setDate(now.getDate() + diff + offset * 7);
+  mon.setHours(0,0,0,0);
+  return mon;
+}
+
+function getWeekDays(offset = 0) {
+  const mon = getWeekStart(offset);
+  return Array.from({length:7}, (_, i) => {
+    const d = new Date(mon);
+    d.setDate(mon.getDate() + i);
+    return d;
+  });
+}
+
+function dateKey(date) {
+  return date.toISOString().slice(0,10);
+}
+
+function getState() {
+  try { return JSON.parse(localStorage.getItem('ilac_state') || '{}'); } catch { return {}; }
+}
+
+function saveState(s) {
+  localStorage.setItem('ilac_state', JSON.stringify(s));
+}
+
+function isChecked(medId, date) {
+  const s = getState();
+  return !!(s[dateKey(date)] && s[dateKey(date)][medId]);
+}
+
+function toggleMed(medId, date) {
+  const s = getState();
+  const k = dateKey(date);
+  if (!s[k]) s[k] = {};
+  s[k][medId] = !s[k][medId];
+  saveState(s);
+}
+
+// =====================
+// RENDER
+// =====================
+const DAY_NAMES = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+const DAY_FULL = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+
+function getMedsForDay(dayIndex) {
+  // dayIndex: 0=Mon ... 6=Sun in our display
+  // MEDS.days use: 0=Paz,1=Pzt,2=Sal,3=Çar,4=Per,5=Cum,6=Cmt
+  // Map display index to MEDS.days value
+  const medDayMap = [1,2,3,4,5,6,0]; // displayIndex -> meds.days value
+  const md = medDayMap[dayIndex];
+  return MEDS.filter(m => m.days.includes(md));
+}
+
+function render() {
+  const days = getWeekDays(weekOffset);
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  // Header date
+  document.getElementById('headerDate').textContent = today.toLocaleDateString('tr-TR', {day:'numeric',month:'long'});
+
+  // Week label
+  const wStart = days[0];
+  const wEnd = days[6];
+  document.getElementById('weekLabel').textContent =
+    (weekOffset === 0 ? 'Bu Hafta · ' : weekOffset === -1 ? 'Geçen Hafta · ' : '') +
+    wStart.toLocaleDateString('tr-TR',{day:'numeric',month:'short'}) + ' – ' +
+    wEnd.toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+
+  // Day chips
+  const scroll = document.getElementById('dayScroll');
+  scroll.innerHTML = '';
+  days.forEach((d, i) => {
+    const isToday = d.getTime() === today.getTime();
+    const isSelected = i === selectedDayIndex;
+    const medsToday = getMedsForDay(i);
+    const totalDots = medsToday.length;
+    const doneDots = medsToday.filter(m => isChecked(m.id, d)).length;
+
+    const chip = document.createElement('div');
+    chip.className = 'day-chip' + (isSelected ? ' active' : '') + (isToday ? ' today' : '');
+
+    let dotHtml = '';
+    medsToday.forEach(m => {
+      const done = isChecked(m.id, d);
+      const past = d < today;
+      dotHtml += `<div class="day-dot ${done ? 'done' : past ? 'missed' : ''}"></div>`;
+    });
+    if (!medsToday.length) dotHtml = '<div style="width:4px;height:4px;"></div>';
+
+    chip.innerHTML = `
+      <div class="day-name">${DAY_NAMES[i]}</div>
+      <div class="day-num">${d.getDate()}</div>
+      <div class="dot-row">${dotHtml}</div>
+    `;
+    chip.addEventListener('click', () => {
+      selectedDayIndex = i;
+      render();
+      // scroll selected into view
+      setTimeout(() => chip.scrollIntoView({inline:'center', behavior:'smooth'}), 50);
+    });
+    scroll.appendChild(chip);
+  });
+
+  // Scroll today into view on first load
+  if (weekOffset === 0) {
+    const todayChip = scroll.children[selectedDayIndex];
+    if (todayChip) setTimeout(() => todayChip.scrollIntoView({inline:'center', behavior:'smooth'}), 100);
+  }
+
+  // Progress
+  const selDay = days[selectedDayIndex];
+  const selMeds = getMedsForDay(selectedDayIndex);
+  const selDone = selMeds.filter(m => isChecked(m.id, selDay)).length;
+  const pct = selMeds.length ? Math.round(selDone / selMeds.length * 100) : 0;
+  document.getElementById('progressText').textContent = `${selDone}/${selMeds.length}`;
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  // Stats
+  let weekTotal = 0, weekDone = 0;
+  days.forEach((d, i) => {
+    const ms = getMedsForDay(i);
+    if (d <= today) {
+      weekTotal += ms.length;
+      weekDone += ms.filter(m => isChecked(m.id, d)).length;
+    }
+  });
+  document.getElementById('statDone').textContent = weekDone;
+
+  // streak
+  let streak = 0;
+  for (let i = 0; i < 30; i++) {
+    const dd = new Date(today);
+    dd.setDate(today.getDate() - i);
+    const di = jsToDisplay(dd.getDay());
+    const ms2 = getMedsForDay(di);
+    if (!ms2.length) { streak++; continue; }
+    const allDone = ms2.every(m => isChecked(m.id, dd));
+    if (allDone) streak++;
+    else break;
+  }
+  document.getElementById('statStreak').textContent = streak;
+  document.getElementById('statRate').textContent = weekTotal ? Math.round(weekDone/weekTotal*100) + '%' : '–';
+
+  // Meds list
+  const list = document.getElementById('medsList');
+  list.innerHTML = '';
+
+  if (!selMeds.length) {
+    list.innerHTML = `<div class="no-meds"><div class="icon">🌿</div><p>Bugün ilaç yok.<br>Dinlen!</p></div>`;
+    return;
+  }
+
+  const label = document.createElement('div');
+  label.className = 'section-label';
+  label.textContent = `${DAY_FULL[selectedDayIndex]} · ${selDay.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}`;
+  list.appendChild(label);
+
+  selMeds.forEach(med => {
+    const checked = isChecked(med.id, selDay);
+    const card = document.createElement('div');
+    card.className = 'med-card' + (checked ? ' checked' : '');
+    card.style.setProperty('--card-color', med.color);
+
+    let tags = '';
+    if (med.time) tags += `<span class="med-tag time-tag">⏰ ${med.time}</span>`;
+    if (med.special) tags += `<span class="med-tag special-tag">${med.special}</span>`;
+
+    card.innerHTML = `
+      <div class="check-circle">${checked ? '✓' : ''}</div>
+      <div class="med-info">
+        <div class="med-name">${med.name}</div>
+        <div class="med-detail">
+          <span>${med.note}</span>
+          ${tags}
+        </div>
+      </div>
+    `;
+
+    card.addEventListener('click', () => {
+      toggleMed(med.id, selDay);
+      showToast(isChecked(med.id, selDay) ? `${med.name} ✓ alındı` : `${med.name} geri alındı`);
+      render();
+    });
+
+    list.appendChild(card);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Week navigation
+document.getElementById('prevWeek').addEventListener('click', () => {
+  weekOffset--;
+  selectedDayIndex = 6;
+  render();
+});
+document.getElementById('nextWeek').addEventListener('click', () => {
+  weekOffset++;
+  selectedDayIndex = 0;
+  render();
+});
+
+// Init: select today
+const todayJS = new Date();
+selectedDayIndex = jsToDisplay(todayJS.getDay());
+render();
+</script>
+</body>
+</html>
